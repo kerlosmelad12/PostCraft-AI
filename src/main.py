@@ -17,3 +17,4 @@ app = FastAPI(lifespan=lifespan)
 
 
 app.include_router(base)
+app.include_router()
