@@ -1,7 +1,8 @@
 from .BaseController import BaseController
-import re 
 from utils.process import (is_allowed_audio,is_safe_url,
                            has_meaningful_chars,normalize_text)
+from typing import Any
+from models.Enums.InputEnums import Input
 
 class ProcessController(BaseController):
 
@@ -10,31 +11,49 @@ class ProcessController(BaseController):
 
 
     def _validate_link(self,link:str):
-        pass
+        return is_safe_url(link,settings=self.settings)
 
     def _validate_sound(self,filename: str , size_bytes: int):
-        pass
+        return is_allowed_audio(filename,size_bytes,settings=self.settings)       
 
     def _validate_text(self, raw_text: str):
         return has_meaningful_chars(text=raw_text,settings=self.settings)
 
-
-
-
-    def process_text(self,text:str):
-       
-       validated,result=self.validate_text(text)
-
-       if not validated:
-           return False,result
-       
-
-       
-
-    def validate_
+    def _process_text(self,text:str):
+        if self._validate_text(text):
+            return normalize_text(text)
+        
+        return None
 
     
+    def _process_sound(self,filename: str , size_bytes: int):  
+            if self._validate_sound(filename,size_bytes):
+                pass
 
+
+    def process(self,type:str,value:Any):
+
+        if type == Input.TEXT.value:
+            pass
+
+        elif type == Input.AUDIO.value:
+            pass
+
+        elif type == Input.LINK.value:
+            pass
+
+    
+    
+
+
+                 
+            
+
+
+
+       
+
+    
     
 
 

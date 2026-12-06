@@ -21,6 +21,20 @@ class Settings(BaseSettings):
     LINK_SUMMARY_MIN_CHARS: int = 20
     LINK_UPLOAD_DIR: str = "./assets/links"
 
+
+    # --- Groq & STT (Voice) ---
+    GROQ_API_KEY: str
+    STT_PROVIDER: str
+    STT_MODEL: str
+    STT_LANGUAGE: str
+    STT_TIMEOUT_SEC: int
+
+    # --- Link Summarizer LLM ---
+    SUMMARY_PROVIDER: str
+    SUMMARY_MODEL: str
+    SUMMARY_TEMPERATURE: float
+    SUMMARY_TIMEOUT_SEC: int
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
