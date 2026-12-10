@@ -6,6 +6,12 @@ class Input(Enum):
     AUDIO="audio"
 
 
-class LLMTasks(Enum):
-    SUMMERY= "summery"
-    TRANSCAPTING= "transcription"
+class PostPlatforms(Enum):
+    LINKEDIN= "linkedin"
+    INSGTGRAM= "instgram"
+    X= "X"
+
+
+class PostLang(Enum):
+    EN= "en"
+    AR= "ar"

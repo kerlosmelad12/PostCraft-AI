@@ -5,9 +5,6 @@ from urllib.parse import urlparse
 from  pathlib import Path
 import httpx
 from bs4 import BeautifulSoup
-from groq import AsyncGroq
-from models.Enums.InputEnums import LLMTasks
-from enum import Enum
 
 
 def normalize_text(text: str):
@@ -27,15 +24,16 @@ def has_meaningful_chars(text:str,settings:object):
 
     is_find = re.search(r"[0-9A-Za-z\u0600-\u06FF]", text)
     if not is_find:
-            return False
+            return False,"This is not a valid text (no meaningful characters found)."
+    
     exceed_length = len(text) > settings.INPUT_TEXT_MAX_CHARS
 
     if exceed_length:
-            return False
+            return False, f"Text exceeds maximum length ({settings.INPUT_TEXT_MAX_CHARS} characters)."
 
     too_short = len(text) < settings.INPUT_TEXT_MIN_CHARS
     if too_short:
-            return False
+            return False, f"Text is too short (minimum {settings.INPUT_TEXT_MIN_CHARS} characters)."
     return True
 
 
@@ -58,36 +56,6 @@ def is_allowed_audio( filename: str , size_bytes: int
 
     return True, None
 
-def load_groq_client(task: LLMTasks | str,api_key: str,summary_timeout: int = 20,
-                     stt_timeout: int = 20,) -> AsyncGroq:
-    
-    task_value = task.value if isinstance(task, Enum) else task
-
-    if task_value == LLMTasks.SUMMARY.value:
-        return AsyncGroq(api_key=api_key, timeout=summary_timeout)
-    if task_value == LLMTasks.TRANSCRIPTION.value:
-        return AsyncGroq(api_key=api_key, timeout=stt_timeout)
-
-    raise ValueError(f"Unsupported LLM task: {task}")
-
-
-async def transcribe_audio_groq( file_path: Path, client:object,
-                                model: str = "whisper-large-v3-turbo",
-                                 language: str | None = None,
-                                   ) -> str:
-
-    with open(file_path, "rb") as audio_file:
-        kwargs = {
-            "file": (file_path.name, audio_file.read()),
-            "model": model,
-            "response_format": "text",
-        }
-        if language:
-            kwargs["language"] = language
-
-        transcription = await client.audio.transcriptions.create(**kwargs)
-
-    return str(transcription).strip()
 
 
 # --- 2. SSRF Check + Link Fetching ---
@@ -129,28 +97,3 @@ async def fetch_link_text(url: str, timeout_sec: int = 10, max_raw_chars: int = 
     return cleaned[:max_raw_chars]
 
 
-
-# --- 3. Link Summarization using Groq LLM ---
-async def summarize_link_groq(page_text: str, client:object,model: str = "llama-3.3-70b-versatile",
-                              max_chars: int = 2500,
-                              temperature: float = 0.2,
-                                                            ) -> str:
-
-    system_prompt = (
-        "You are a precise content extractor. Summarize the provided webpage text "
-        "into clear, factual bullet points and key takeaways suitable for creating "
-        "social media posts. Preserve the original language of the content. "
-        f"Keep the total output under {max_chars} characters. Do not invent facts."
-    )
-
-    completion = await client.chat.completions.create(
-        model=model,
-        temperature=temperature,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": page_text},
-        ],
-    )
-
-    summary = (completion.choices[0].message.content or "").strip()
-    return summary[:max_chars]

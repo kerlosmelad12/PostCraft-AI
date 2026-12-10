@@ -27,14 +27,14 @@ class Settings(BaseSettings):
     STT_PROVIDER: str
     STT_MODEL: str
     STT_LANGUAGE: str
-    AUDIO_TIMEOUT_SEC: int
+    TIMEOUT_SEC: int
 
     # --- Link Summarizer LLM ---
     SUMMARY_PROVIDER: str
     SUMMARY_MODEL: str
     SUMMARY_TEMPERATURE: float
-    SUMMARY_TIMEOUT_SEC: int
     MODEL_MAX_CHARS:int
+
 
     model_config = SettingsConfigDict(
         env_file=".env",
