@@ -44,11 +44,9 @@ class Settings(BaseSettings):
 
     @property
     def audio_extensions(self) -> list[str]:
-        return [
-            ext.strip().lower().lstrip(".")
-            for ext in self.AUDIO_ALLOWED_EXTENSIONS.split(",")
-            if ext.strip()
-        ]
+
+       return[ '.'+ val for val in self.AUDIO_ALLOWED_EXTENSIONS.split(',')]
+      
 
 
 def get_settings() -> Settings:

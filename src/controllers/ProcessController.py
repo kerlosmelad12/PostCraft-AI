@@ -3,8 +3,6 @@ from utils.process import (is_allowed_audio,is_safe_url,
                            has_meaningful_chars,normalize_text,
                            fetch_link_text)
 
-
-
 class ProcessController(BaseController):
 
 
@@ -35,7 +33,7 @@ class ProcessController(BaseController):
     def process_sound(self,filename: str , size_bytes: int,
                                content: bytes):
         
-        isvalid,result = self._validate_sound(filename,size_bytes)
+        isvalid , result = self._validate_sound(filename,size_bytes)
 
         if isvalid:
 

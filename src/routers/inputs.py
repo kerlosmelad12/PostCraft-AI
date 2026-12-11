@@ -1,5 +1,5 @@
 from helper import get_settings,Settings
-from fastapi import APIRouter,Depends,HTTPException,Request
+from fastapi import APIRouter,Depends,HTTPException,Request,UploadFile
 from fastapi.responses import JSONResponse
 from .schema.input import UserInput
 from controllers.ProcessController import ProcessController
@@ -15,8 +15,8 @@ input=APIRouter(
 
 
 
-@input.post("/input/text")
-async def upload_text( user_input: UserInput, request:Request ,app_settings: Settings = Depends(get_settings)):
+@input.post("/input/text-link")
+async def upload_text_link( user_input: UserInput, request:Request ,app_settings: Settings = Depends(get_settings)):
     has_text = bool(user_input.input_value and user_input.input_value.strip())
     has_url = bool(user_input.url and user_input.url.strip())
 
@@ -74,13 +74,7 @@ async def upload_text( user_input: UserInput, request:Request ,app_settings: Set
 
     llm_controller: LLMController = request.app.state.llm_client
 
-    summary = await llm_controller.summarize_link_groq(
-        page_text=page_text,
-        model=app_settings.SUMMARY_MODEL,
-        max_chars=app_settings.LINK_SUMMARY_MAX_CHARS,
-        max_input_chars=app_settings.INPUT_TEXT_MAX_CHARS,
-        temperature=app_settings.SUMMARY_TEMPERATURE,
-    )
+    summary = await llm_controller.summarize_link_groq( page_text=page_text )
 
     if not summary:
         return JSONResponse(
@@ -98,3 +92,61 @@ async def upload_text( user_input: UserInput, request:Request ,app_settings: Set
         "processed_text": summary,
         "input_hash": input_hash,
     }
+
+
+
+@input.post("/input/audio")
+async def upload_audio(audio_file: UploadFile , request: Request , app_settings: Settings = Depends(get_settings),):
+
+    if not audio_file.filename:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "error": ResponseEnums.PROBLEM_UPLOAD_AUDIO.value,
+            },
+        )
+
+    content: bytes = await audio_file.read()
+    total_bytes = len(content)
+
+    process_controller = ProcessController()
+    isvalid, result = process_controller.process_sound(
+        filename=audio_file.filename,
+        size_bytes=total_bytes,
+        content=content,
+    )
+
+    if not isvalid:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "error": result,
+            },
+        )
+
+    llm_controller: LLMController = request.app.state.llm_client
+    transcribe = await llm_controller.transcribe_audio_groq(file_path=result)
+
+    if not transcribe:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "error": ResponseEnums.NO_DATA_Processed.value,
+            },
+        )
+
+    input_hash = process_controller.generate_hash_inputid(text=transcribe)
+
+    return JSONResponse(
+        content={
+            "success": True,
+            "input_type": "audio",
+            "input_hash": input_hash,
+            "filename": audio_file.filename,
+            "audio_path": str(result),
+            "transcribe": transcribe,
+        }
+    )

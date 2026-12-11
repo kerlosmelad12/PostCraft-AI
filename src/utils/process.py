@@ -44,7 +44,9 @@ def is_allowed_audio( filename: str , size_bytes: int
             return False, "Audio filename is missing."
 
     ext = Path(filename).suffix.lower()
-    allowed_exts = set(settings.AUDIO_ALLOWED_EXTENSIONS)
+    print(ext)
+    allowed_exts = settings.audio_extensions
+    print(allowed_exts)
     
     if ext not in allowed_exts:
         return False, f"Unsupported audio extension: {ext}"
