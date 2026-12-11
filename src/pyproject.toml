@@ -3,15 +3,21 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "PostCrasft-AI"
+name = "PostCraft-AI"
 version = "0.1.0"
 description = "Clean, professional, and highlights tailored content crafting rather than generic text generation."
 requires-python = ">=3.10"
 dependencies = [
-
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.27.0",
+    "pydantic>=2.6.0",
+    "pydantic-settings>=2.2.0",
+    "python-multipart>=0.0.9",
+    "groq>=0.9.0",
+    "httpx>=0.27.0",
+    "beautifulsoup4>=4.12.0",
+    "requests>=2.31.0",
 ]
 
-
 [tool.setuptools.packages.find]
-include = ["PostCrasft-AI*"]
-
+include = ["PostCraft-AI*"]

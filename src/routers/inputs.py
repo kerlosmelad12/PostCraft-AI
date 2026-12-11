@@ -1,10 +1,10 @@
 from helper import get_settings,Settings
-from fastapi import APIRouter,Depends,Request,HTTPException
+from fastapi import APIRouter,Depends,HTTPException,Request
 from fastapi.responses import JSONResponse
 from .schema.input import UserInput
-from ..controllers.ProcessController import ProcessController
-from ..controllers.LLMController import LLMController
-from ..models.Enums.ResponseEnums import ResponseEnums
+from controllers.ProcessController import ProcessController
+from controllers.LLMController import LLMController
+from models.Enums.ResponseEnums import ResponseEnums
 
 input=APIRouter(
     prefix="/PostCraft",
@@ -13,10 +13,10 @@ input=APIRouter(
 )
 
 
-@input.post("/input/text")
-async def upload_text(user_input: UserInput,app_settings: Settings = Depends(get_settings)):
-    process_controller = ProcessController(...)
 
+
+@input.post("/input/text")
+async def upload_text( user_input: UserInput, request:Request ,app_settings: Settings = Depends(get_settings)):
     has_text = bool(user_input.input_value and user_input.input_value.strip())
     has_url = bool(user_input.url and user_input.url.strip())
 
@@ -32,110 +32,69 @@ async def upload_text(user_input: UserInput,app_settings: Settings = Depends(get
             detail="Provide either input_value or url, not both.",
         )
 
+    process_controller = ProcessController()
 
-    if user_input.input_value:
-
-        is_processed,result=process_controller.process_text(user_input.input_value)
-        if not is_processed:
+    if has_text:
+        is_processed, result = process_controller.process_text(user_input.input_value)
+        if not is_processed or not result:
             return JSONResponse(
-            status_code=400,
-            content={
-                "success": False,
-                "error": result
-            },
-        ) 
+                status_code=400,
+                content={
+                    "success": False,
+                    "error": result or "Invalid text input.",
+                },
+            )
 
-        input_hash= process_controller.generate_hash_inputid(result)
+        input_hash = process_controller.generate_hash_inputid(result)
+        return {
+            "success": True,
+            "input_type": "text",
+            "processed_text": result,
+            "input_hash": input_hash,
+        }
 
+    is_safe, page_text = await process_controller.process_link(url=user_input.url)
+    if not is_safe:
         return JSONResponse(
-                    status_code=500,
-                    content={
-                        "success": True,
-                        "Processed_Text": result,
-                        "input_hash":input_hash
-                    },
-                )  
-
-
-    if user_input.url:
-
-        is_safe,result = await process_controller.process_link(url=user_input.url)
-
-        if not is_safe:
-            return JSONResponse(
             status_code=400,
             content={
                 "success": False,
-                "error": result
+                "error": page_text,
             },
         )
 
+    if page_text is None or not page_text.strip():
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "error": ResponseEnums.NO_DATA_Processed.value,
+            },
+        )
 
-        if result.strip() == "" or result is None:
-                return JSONResponse(
-                            status_code=400,
-                            content={
-                                "success": False,
-                                "error": ResponseEnums.NO_DATA_Processed.value
-                            },
-                        )
+    llm_controller: LLMController = request.app.state.llm_client
 
+    summary = await llm_controller.summarize_link_groq(
+        page_text=page_text,
+        model=app_settings.SUMMARY_MODEL,
+        max_chars=app_settings.LINK_SUMMARY_MAX_CHARS,
+        max_input_chars=app_settings.INPUT_TEXT_MAX_CHARS,
+        temperature=app_settings.SUMMARY_TEMPERATURE,
+    )
 
-        llm_controller=LLMController.load_groqclient(groq_api=app_settings.GROQ_API_KEY,
-                                                     llm_timeout=app_settings.TIMEOUT_SEC)
+    if not summary:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "success": False,
+                "error": ResponseEnums.PROBLEM_SUMMERY_MODEL.value,
+            },
+        )
 
-        await llm_controller.summarize_link_groq()
-
-
-        
-        
-
-
-    
-
-        
-
-
-
-
-
-
-
-
-
-
-
-@input.post("/input/text")
-async def upload_text(user_input:UserInput,app_Settings:Settings=Depends(get_settings)):
-
-    process_controller=ProcessController()
-
-    user_inputt=user_input.input_value
-
-    procesed_text=process_controller.process_text(user_inputt)
-
-    if not procesed_text:
-        raise ValueError(f"Enter a validetad Input Value")
-
-    input_hashid=process_controller.generate_hash_inputid(procesed_text)
-
-
-    pass
-
-
-
-
-
-
-    
-
-    
-
-
-
-
-
-
-
-
-    
+    input_hash = process_controller.generate_hash_inputid(summary)
+    return {
+        "success": True,
+        "input_type": "link",
+        "processed_text": summary,
+        "input_hash": input_hash,
+    }

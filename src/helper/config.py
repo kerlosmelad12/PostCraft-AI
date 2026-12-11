@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # --- Link Input ---
     LINK_FETCH_TIMEOUT_SEC: int = 10
     LINK_BLOCK_PRIVATE_IPS: bool = True
-    LINK_SUMMARY_MAX_CHARS: int = 2500
+    LINK_SUMMARY_MAX_CHARS: int = 3500
     LINK_SUMMARY_MIN_CHARS: int = 20
     LINK_UPLOAD_DIR: str = "./assets/links"
 
@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str
     STT_PROVIDER: str
     STT_MODEL: str
-    STT_LANGUAGE: str
+    STT_LANGUAGE: str= None
     TIMEOUT_SEC: int
 
     # --- Link Summarizer LLM ---

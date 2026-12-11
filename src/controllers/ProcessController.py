@@ -23,7 +23,7 @@ class ProcessController(BaseController):
     
 
     def process_text(self,text:str):
-        isvalid,result= self._validate_text(text)
+        isvalid , result = self._validate_text(text)
 
         if isvalid:
             
