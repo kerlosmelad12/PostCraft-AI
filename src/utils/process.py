@@ -34,7 +34,7 @@ def has_meaningful_chars(text:str,settings:object):
     too_short = len(text) < settings.INPUT_TEXT_MIN_CHARS
     if too_short:
             return False, f"Text is too short (minimum {settings.INPUT_TEXT_MIN_CHARS} characters)."
-    return True
+    return True, None
 
 
 def is_allowed_audio( filename: str , size_bytes: int
@@ -44,7 +44,9 @@ def is_allowed_audio( filename: str , size_bytes: int
             return False, "Audio filename is missing."
 
     ext = Path(filename).suffix.lower()
-    allowed_exts = set(settings.AUDIO_ALLOWED_EXTENSIONS)
+    print(ext)
+    allowed_exts = settings.audio_extensions
+    print(allowed_exts)
     
     if ext not in allowed_exts:
         return False, f"Unsupported audio extension: {ext}"
