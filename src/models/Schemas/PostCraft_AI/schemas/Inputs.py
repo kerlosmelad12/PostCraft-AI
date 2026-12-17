@@ -11,7 +11,6 @@ class Inputs(SQLAlchemyBase):
     input_hash = Column(String(128), nullable=False)
     source_url = Column(Text, nullable=True)
     file_path = Column(Text, nullable=True)
-    raw_content = Column(Text, nullable=True)
     processed_text = Column(Text, nullable=True)
     created_at = Column(DateTime, nullable=False, server_default=func.now())
 
